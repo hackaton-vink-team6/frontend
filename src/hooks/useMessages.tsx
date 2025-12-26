@@ -4,7 +4,7 @@ import { selectMessages } from '@/store/chat/selectors';
 import { addMessage, setMessages, setStatus } from '@/store/chat/slice';
 import { LocalStorageManager } from '@/utils/LocalStorageManager';
 import { WebSocketClient } from '@/utils/webSocketClient';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 export const BASE_PATH = 'localhost:3333';
 const uuid = new LocalStorageManager('chat-uuid');
@@ -16,45 +16,52 @@ export const useMessages = () => {
   const messages = useAppSelector(selectMessages);
   const dispatch = useAppDispatch();
 
-  const socket = new WebSocketClient();
-  socket.init(WS_URL(uuid.getValue()));
+  const socketRef = useRef<WebSocketClient | null>(null);
 
-  socket.socketMessage = ({ data }: { data: string }) => {
-    const message = JSON.parse(data);
-    if (message.type === MessageType.uuid) {
-      uuid.setValue(message.text);
-    } else {
-      dispatch(addMessage(message));
-    }
-  };
-
-  socket.socketError = () => {
-    dispatch(setStatus(false));
-  };
-
-  socket.socketOpen = () => {
-    dispatch(setStatus(true));
-  };
-
-  const sendMessage = (text: string) => {
+  const sendMessage = useCallback((text: string) => {
     const newMessage = {
       time: new Date().toISOString(),
       type: MessageType.chat_message,
       text,
     };
     dispatch(addMessage(newMessage));
-    socket.sendMessage(newMessage);
-  };
-
-  const fetchMessages = async () => {
-    const dbMessages = messagesDB.getValue();
-    dbMessages && dispatch(setMessages(dbMessages));
-  };
+    socketRef.current?.sendMessage(newMessage);
+  }, [dispatch]);
 
   useEffect(() => {
+    const socket = new WebSocketClient();
+    socketRef.current = socket;
+
+    socket.init(WS_URL(uuid.getValue()));
+
+    socket.socketMessage = ({ data }: { data: string }) => {
+      const message = JSON.parse(data);
+      if (message.type === MessageType.uuid) {
+        uuid.setValue(message.text);
+      } else {
+        dispatch(addMessage(message));
+      }
+    };
+
+    socket.socketError = () => {
+      dispatch(setStatus(false));
+    };
+
+    socket.socketOpen = () => {
+      dispatch(setStatus(true));
+    };
+
     socket.connect();
-    fetchMessages();
-  }, []);
+
+    const dbMessages = messagesDB.getValue();
+    if (dbMessages) {
+      dispatch(setMessages(dbMessages));
+    }
+
+    return () => {
+      socket.close();
+    };
+  }, [dispatch]);
 
   return {
     messages,

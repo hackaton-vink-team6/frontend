@@ -14,7 +14,7 @@ export const SendMessageForm: FC = () => {
       sendMessage(text.trim());
       setText('');
     }
-  }, [text]);
+  }, [sendMessage, text]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
