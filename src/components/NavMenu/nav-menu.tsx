@@ -9,6 +9,7 @@ const navItems = [
   [[Pages.whatsapp], 'whatsapp'],
   [[Pages.telegram], 'telegram'],
   [[Pages.chat], 'chat', 'задать вопрос'],
+  [[Pages.settings], 'settings', 'общие настройки'],
 ];
 
 export const NavMenu: FC = () => {

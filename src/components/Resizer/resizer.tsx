@@ -1,6 +1,7 @@
 import React, {
   FC,
   PropsWithChildren,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -8,6 +9,16 @@ import React, {
 import classnames from 'classnames';
 import { Dimensions, ResizerProp, Sizes } from './types';
 import styles from './resize.module.scss';
+
+const calculateNewSize = (
+  currentSize: number,
+  delta: number,
+  minSize: number,
+  maxSize: number,
+) => {
+  const newSize = currentSize + delta;
+  return Math.min(Math.max(newSize, minSize), maxSize);
+};
 
 export const Resizer: FC<PropsWithChildren<ResizerProp>> = ({
   className,
@@ -28,23 +39,13 @@ export const Resizer: FC<PropsWithChildren<ResizerProp>> = ({
     height: 0,
   });
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useCallback(() => {
     initialDimensions.current = null;
-  };
+  }, []);
 
-  const calculateNewSize = (
-    currentSize: number,
-    delta: number,
-    minSize: number,
-    maxSize: number,
-  ) => {
-    const newSize = currentSize + delta;
-    return Math.min(Math.max(newSize, minSize), maxSize);
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
+  const handleMouseMove = useCallback((e: MouseEvent) => {
     e.preventDefault();
-    if (!initialDimensions.current || !minimumSizes) return;
+    if (!initialDimensions.current) return;
 
     const {
       coordinate: [initialX, initialY],
@@ -66,7 +67,7 @@ export const Resizer: FC<PropsWithChildren<ResizerProp>> = ({
       width: newWidth,
       height: newHeight,
     });
-  };
+  }, [maxHeight, maxWidth, minimumSizes.height, minimumSizes.width, resize]);
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -80,11 +81,12 @@ export const Resizer: FC<PropsWithChildren<ResizerProp>> = ({
   };
 
   useEffect(() => {
-    if (containerRef.current) {
-      const { width, height } = containerRef.current.getBoundingClientRect();
-      setMinimumSizes({ width, height });
-    }
+    if (!containerRef.current) return;
+    const { width, height } = containerRef.current.getBoundingClientRect();
+    setMinimumSizes({ width, height });
+  }, []);
 
+  useEffect(() => {
     document.addEventListener('mouseup', handleMouseUp);
     document.addEventListener('mousemove', handleMouseMove);
 
@@ -92,7 +94,7 @@ export const Resizer: FC<PropsWithChildren<ResizerProp>> = ({
       document.removeEventListener('mouseup', handleMouseUp);
       document.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [containerRef.current]);
+  }, [handleMouseMove, handleMouseUp]);
 
   return (
     <div

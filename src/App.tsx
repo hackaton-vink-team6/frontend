@@ -4,6 +4,7 @@ import { RootPage } from './pages/RootPage';
 import { ChatPage } from './pages/ChatPage';
 import { TelegramPage } from './pages/TelegramPage';
 import { WhatsappPage } from './pages/WhatsappPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { Overlay } from './components/Overlay';
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
         <Route path={Pages.chat} component={ChatPage} />
         <Route path={Pages.whatsapp} component={WhatsappPage} />
         <Route path={Pages.telegram} component={TelegramPage} />
+        <Route path={Pages.settings} component={SettingsPage} />
       </Routes>
       <Overlay />
     </>
